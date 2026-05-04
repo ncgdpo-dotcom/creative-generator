@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>クリエイティブ自動生成ツール</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #232636;
+    --border: #2e3148;
+    --accent: #6c63ff;
+    --accent-hover: #5a52e0;
+    --text: #e8eaf0;
+    --text-muted: #7b7f9a;
+    --success: #4caf7d;
+    --error: #e05a5a;
+    --warning: #f0a843;
+  }
+
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+    font-size: 13px;
+  }
+
+  /* ===== SIDEBAR ===== */
+  #sidebar {
+    width: 320px;
+    min-width: 320px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  #sidebar::-webkit-scrollbar { width: 4px; }
+  #sidebar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .sidebar-header {
+    padding: 16px;
+    border-bottom: 1px solid var(--border);
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    color: var(--text);
+  }
+
+  .sidebar-header span { color: var(--accent); }
+
+  .section {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .section-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+  }
+
+  label { display: block; color: var(--text-muted); margin-bottom: 4px; font-size: 11px; }
+
+  input[type="text"], input[type="password"], textarea, select {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    padding: 7px 10px;
+    font-size: 12px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  input[type="text"]:focus, input[type="password"]:focus,
+  textarea:focus, select:focus { border-color: var(--accent); }
+
+  textarea { resize: vertical; min-height: 90px; font-family: inherit; }
+
+  select option { background: var(--surface2); }
+
+  .input-group { margin-bottom: 8px; }
+
+  /* Provider tabs */
+  .provider-tabs { display: flex; gap: 4px; margin-bottom: 10px; }
+  .tab-btn {
+    flex: 1;
+    padding: 5px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: 600;
+    transition: all 0.15s;
+  }
+  .tab-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  /* Upload zones */
+  .upload-zone {
+    border: 1.5px dashed var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+    margin-bottom: 6px;
+  }
+  .upload-zone:hover, .upload-zone.dragover {
+    border-color: var(--accent);
+    background: rgba(108,99,255,0.06);
+  }
+  .upload-zone .zone-icon { font-size: 20px; margin-bottom: 4px; }
+  .upload-zone .zone-label { font-size: 10px; color: var(--text-muted); }
+  .upload-zone input { display: none; }
+
+  .thumb-row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .thumb-wrap { position: relative; }
+  .thumb-wrap img { width: 44px; height: 44px; object-fit: cover; border-radius: 5px; border: 1px solid var(--border); }
+  .thumb-remove {
+    position: absolute; top: -4px; right: -4px;
+    width: 14px; height: 14px; border-radius: 50%;
+    background: var(--error); color: #fff;
+    font-size: 9px; line-height: 14px; text-align: center;
+    cursor: pointer; display: none;
+  }
+  .thumb-wrap:hover .thumb-remove { display: block; }
+
+  /* Slider */
+  .slider-row { display: flex; align-items: center; gap: 8px; }
+  input[type="range"] {
+    flex: 1;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+  .slider-val {
+    min-width: 32px;
+    text-align: right;
+    color: var(--accent);
+    font-weight: 700;
+    font-size: 12px;
+  }
+
+  /* Template buttons */
+  .template-grid { display: flex; flex-wrap: wrap; gap: 4px; }
+  .tmpl-btn {
+    padding: 3px 8px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 10px;
+    transition: all 0.15s;
+  }
+  .tmpl-btn:hover { border-color: var(--accent); color: var(--text); }
+
+  /* Generate button */
+  #btn-generate {
+    margin: 12px 16px;
+    width: calc(100% - 32px);
+    padding: 12px;
+    border-radius: 8px;
+    border: none;
+    background: var(--accent);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+    letter-spacing: 0.3px;
+  }
+  #btn-generate:hover:not(:disabled) { background: var(--accent-hover); transform: translateY(-1px); }
+  #btn-generate:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  /* ===== MAIN ===== */
+  #main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  #main-header {
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--surface);
+  }
+
+  #main-header h2 { font-size: 14px; font-weight: 600; flex: 1; }
+
+  #status-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--text-muted);
+  }
+  .dot.running { background: var(--warning); animation: pulse 1s infinite; }
+  .dot.done { background: var(--success); }
+  .dot.error { background: var(--error); }
+
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  #grid-container {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 20px;
+  }
+  #grid-container::-webkit-scrollbar { width: 5px; }
+  #grid-container::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  #image-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 12px;
+  }
+
+  /* Image card */
+  .img-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    transition: transform 0.15s, border-color 0.15s;
+  }
+  .img-card:hover { transform: translateY(-2px); border-color: var(--accent); }
+
+  .img-card img {
+    width: 100%;
+    display: block;
+    aspect-ratio: 1;
+    object-fit: cover;
+    background: var(--surface2);
+  }
+
+  .img-card .card-footer {
+    padding: 8px 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    border-top: 1px solid var(--border);
+  }
+
+  .card-num {
+    font-size: 10px;
+    color: var(--text-muted);
+    flex: 1;
+  }
+
+  .card-btn {
+    padding: 3px 8px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 10px;
+    transition: all 0.12s;
+  }
+  .card-btn:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .card-btn.dl { background: var(--surface2); }
+
+  /* Skeleton */
+  .skeleton {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .skeleton-img {
+    width: 100%;
+    aspect-ratio: 1;
+    background: linear-gradient(90deg, var(--surface2) 25%, var(--border) 50%, var(--surface2) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s infinite;
+  }
+  @keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+  .skeleton-footer { padding: 10px; }
+  .skeleton-line {
+    height: 8px; border-radius: 4px;
+    background: var(--surface2);
+    margin-bottom: 6px;
+  }
+
+  /* Empty state */
+  #empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    color: var(--text-muted);
+    gap: 8px;
+  }
+  #empty-state .icon { font-size: 48px; opacity: 0.3; }
+  #empty-state p { font-size: 13px; }
+
+  /* Toast */
+  #toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 16px;
+    font-size: 12px;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 0.2s, transform 0.2s;
+    pointer-events: none;
+    z-index: 100;
+    max-width: 280px;
+  }
+  #toast.show { opacity: 1; transform: translateY(0); }
+  #toast.success { border-color: var(--success); color: var(--success); }
+  #toast.error { border-color: var(--error); color: var(--error); }
+
+  /* Progress */
+  #progress-bar {
+    height: 3px;
+    background: var(--border);
+    border-bottom: 1px solid var(--border);
+    position: relative;
+    overflow: hidden;
+  }
+  #progress-fill {
+    height: 100%;
+    background: var(--accent);
+    width: 0%;
+    transition: width 0.3s;
+  }
+
+  /* Expand textarea */
+  #prompt { height: 100px; }
+</style>
+</head>
+<body>
+
+<!-- ===== SIDEBAR ===== -->
+<aside id="sidebar">
+  <div class="sidebar-header">🎨 <span>Creative</span> Generator</div>
+
+  <!-- API設定 -->
+  <div class="section">
+    <div class="section-label">API設定</div>
+    <div class="provider-tabs">
+      <button class="tab-btn active" data-provider="gemini">Gemini</button>
+      <button class="tab-btn" data-provider="openai">OpenAI</button>
+    </div>
+    <div id="gemini-key-wrap" class="input-group">
+      <label>Gemini APIキー</label>
+      <input type="password" id="api-key" placeholder="AIza...">
+    </div>
+    <div id="openai-key-wrap" class="input-group" style="display:none">
+      <label>OpenAI APIキー</label>
+      <input type="password" id="openai-api-key" placeholder="sk-...">
+    </div>
+  </div>
+
+  <!-- 画像アップロード -->
+  <div class="section">
+    <div class="section-label">画像素材</div>
+
+    <label>参考画像（テイスト）</label>
+    <div class="upload-zone" id="zone-ref" onclick="document.getElementById('file-ref').click()">
+      <div class="zone-icon">🖼️</div>
+      <div class="zone-label">クリック or ドロップ（複数可）</div>
+      <input type="file" id="file-ref" multiple accept="image/*">
+    </div>
+    <div class="thumb-row" id="thumbs-ref"></div>
+
+    <label style="margin-top:8px">商品画像</label>
+    <div class="upload-zone" id="zone-product" onclick="document.getElementById('file-product').click()">
+      <div class="zone-icon">📦</div>
+      <div class="zone-label">クリック or ドロップ（複数可）</div>
+      <input type="file" id="file-product" multiple accept="image/*">
+    </div>
+    <div class="thumb-row" id="thumbs-product"></div>
+
+    <label style="margin-top:8px">ロゴ</label>
+    <div class="upload-zone" id="zone-logo" onclick="document.getElementById('file-logo').click()">
+      <div class="zone-icon">🏷️</div>
+      <div class="zone-label">クリック or ドロップ</div>
+      <input type="file" id="file-logo" multiple accept="image/*">
+    </div>
+    <div class="thumb-row" id="thumbs-logo"></div>
+  </div>
+
+  <!-- プロンプト -->
+  <div class="section">
+    <div class="section-label">プロンプト</div>
+    <div class="template-grid" style="margin-bottom:8px">
+      <button class="tmpl-btn" data-tmpl="skincare">スキンケア</button>
+      <button class="tmpl-btn" data-tmpl="food">フード</button>
+      <button class="tmpl-btn" data-tmpl="fashion">ファッション</button>
+      <button class="tmpl-btn" data-tmpl="pet">ペット</button>
+      <button class="tmpl-btn" data-tmpl="bridal">ブライダル</button>
+      <button class="tmpl-btn" data-tmpl="fitness">フィットネス</button>
+      <button class="tmpl-btn" data-tmpl="clear">クリア</button>
+    </div>
+    <textarea id="prompt" placeholder="広告の内容・訴求・ターゲットなどを入力してください..."></textarea>
+  </div>
+
+  <!-- 設定 -->
+  <div class="section">
+    <div class="section-label">生成設定</div>
+
+    <div class="input-group">
+      <label>モデル</label>
+      <select id="model-select">
+        <option value="gemini-2.5-flash-preview-05-20">Gemini 2.5 Flash (推奨)</option>
+        <option value="gemini-2.0-flash-exp">Gemini 2.0 Flash Exp</option>
+        <option value="gemini-2.5-pro-preview-05-06">Gemini 2.5 Pro</option>
+      </select>
+    </div>
+
+    <div class="input-group">
+      <label>アスペクト比</label>
+      <select id="aspect-ratio">
+        <option value="1:1" data-w="1080" data-h="1080">1:1 — 1080×1080（正方形）</option>
+        <option value="4:5" data-w="1080" data-h="1350">4:5 — 1080×1350（縦長）</option>
+        <option value="9:16" data-w="1080" data-h="1920">9:16 — 1080×1920（ストーリー）</option>
+        <option value="16:9" data-w="1920" data-h="1080">16:9 — 1920×1080（横長）</option>
+        <option value="3:2" data-w="1200" data-h="628">3:2 — 1200×628（OGP）</option>
+      </select>
+    </div>
+
+    <div class="input-group">
+      <label>並列生成数</label>
+      <div class="slider-row">
+        <input type="range" id="parallel-count" min="1" max="8" value="4">
+        <span class="slider-val" id="parallel-val">4</span>
+      </div>
+    </div>
+
+    <div class="input-group">
+      <label>Temperature（多様性）</label>
+      <div class="slider-row">
+        <input type="range" id="temperature" min="0" max="20" value="16" step="1">
+        <span class="slider-val" id="temp-val">1.6</span>
+      </div>
+    </div>
+  </div>
+
+  <button id="btn-generate">⚡ 生成開始</button>
+</aside>
+
+<!-- ===== MAIN ===== -->
+<div id="main">
+  <div id="main-header">
+    <h2>生成結果</h2>
+    <div id="status-bar">
+      <div class="dot" id="status-dot"></div>
+      <span id="status-text">待機中</span>
+    </div>
+    <button class="card-btn" id="btn-clear-all" style="margin-left:8px">全削除</button>
+  </div>
+  <div id="progress-bar"><div id="progress-fill"></div></div>
+  <div id="grid-container">
+    <div id="empty-state">
+      <div class="icon">🎨</div>
+      <p>プロンプトと画像素材を設定して「生成開始」を押してください</p>
+    </div>
+    <div id="image-grid"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ===== STATE =====
+const State = {
+  provider: 'gemini',
+  apiKey: '',
+  openaiApiKey: '',
+  model: 'gemini-2.5-flash-preview-05-20',
+  aspectRatio: '1:1',
+  targetW: 1080,
+  targetH: 1080,
+  temperature: 1.6,
+  parallelCount: 4,
+  prompt: '',
+  referenceImages: [],
+  productImages: [],
+  logoImages: [],
+};
+
+const STYLE_VARIATIONS = [
+  'クリーンでミニマルなデザイン。余白を活かしたシンプルなレイアウト。',
+  'ダイナミックで目を引くデザイン。大胆なタイポグラフィと鮮やかな色使い。',
+  'ナチュラルで温かみのあるデザイン。柔らかいトーンとオーガニックな雰囲気。',
+  'プレミアムで高級感のあるデザイン。洗練されたフォントとダークトーン。',
+  'ポップでカジュアルなデザイン。明るい色彩とフレンドリーなビジュアル。',
+];
+
+const TEMPLATES = {
+  skincare: 'スキンケア商品の広告クリエイティブ。\nターゲット：30〜40代女性\n訴求：美白・保湿・エイジングケア\nキャッチコピー：「素肌から輝く美しさへ」\nCTA：今すぐ試す',
+  food: 'フード商品の広告クリエイティブ。\nターゲット：20〜40代男女\n訴求：おいしさ・手軽さ・栄養価\nキャッチコピー：「毎日の食卓に、新しい感動を」\nCTA：詳細を見る',
+  fashion: 'ファッション商品の広告クリエイティブ。\nターゲット：20〜30代女性\n訴求：トレンド・コーデのしやすさ・高品質\nキャッチコピー：「毎日をスタイリッシュに」\nCTA：コレクションを見る',
+  pet: 'ペット用品の広告クリエイティブ。\nターゲット：ペット飼育者（30〜50代）\n訴求：安全性・ペットの喜び・飼い主の安心\nキャッチコピー：「大切な家族に、最高のケアを」\nCTA：商品をチェック',
+  bridal: 'ブライダルサービスの広告クリエイティブ。\nターゲット：婚約中のカップル\n訴求：特別な一日・丁寧なサポート・思い出\nキャッチコピー：「最高の瞬間を、一生の宝に」\nCTA：無料相談はこちら',
+  fitness: 'フィットネスサービスの広告クリエイティブ。\nターゲット：20〜40代健康志向の男女\n訴求：体型改善・健康維持・習慣化\nキャッチコピー：「変わる、その一歩から始まる」\nCTA：無料体験を申し込む',
+};
+
+let generationCounter = 0;
+let activeGenerations = 0;
+
+// ===== INIT =====
+document.addEventListener('DOMContentLoaded', () => {
+  bindProviderTabs();
+  bindUploads();
+  bindSettings();
+  bindTemplates();
+  bindGenerate();
+  document.getElementById('btn-clear-all').addEventListener('click', clearAll);
+});
+
+// ===== PROVIDER TABS =====
+function bindProviderTabs() {
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      State.provider = btn.dataset.provider;
+      document.getElementById('gemini-key-wrap').style.display = State.provider === 'gemini' ? '' : 'none';
+      document.getElementById('openai-key-wrap').style.display = State.provider === 'openai' ? '' : 'none';
+    });
+  });
+}
+
+// ===== UPLOADS =====
+function bindUploads() {
+  setupZone('zone-ref', 'file-ref', 'thumbs-ref', State.referenceImages);
+  setupZone('zone-product', 'file-product', 'thumbs-product', State.productImages);
+  setupZone('zone-logo', 'file-logo', 'thumbs-logo', State.logoImages);
+}
+
+function setupZone(zoneId, inputId, thumbsId, arr) {
+  const zone = document.getElementById(zoneId);
+  const input = document.getElementById(inputId);
+  input.addEventListener('change', e => handleFiles(e.target.files, arr, thumbsId));
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('dragover'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault();
+    zone.classList.remove('dragover');
+    handleFiles(e.dataTransfer.files, arr, thumbsId);
+  });
+}
+
+async function handleFiles(files, arr, thumbsId) {
+  for (const file of files) {
+    if (!file.type.startsWith('image/')) continue;
+    const result = await fileToBase64(file);
+    arr.push(result);
+    addThumb(result, arr, thumbsId);
+  }
+}
+
+function addThumb(imgData, arr, thumbsId) {
+  const container = document.getElementById(thumbsId);
+  const wrap = document.createElement('div');
+  wrap.className = 'thumb-wrap';
+  const img = document.createElement('img');
+  img.src = `data:${imgData.mimeType};base64,${imgData.base64}`;
+  const btn = document.createElement('div');
+  btn.className = 'thumb-remove';
+  btn.textContent = '×';
+  btn.addEventListener('click', () => {
+    const idx = arr.indexOf(imgData);
+    if (idx > -1) arr.splice(idx, 1);
+    wrap.remove();
+  });
+  wrap.appendChild(img);
+  wrap.appendChild(btn);
+  container.appendChild(wrap);
+}
+
+// ===== SETTINGS =====
+function bindSettings() {
+  document.getElementById('api-key').addEventListener('input', e => State.apiKey = e.target.value.trim());
+  document.getElementById('openai-api-key').addEventListener('input', e => State.openaiApiKey = e.target.value.trim());
+  document.getElementById('model-select').addEventListener('change', e => State.model = e.target.value);
+  document.getElementById('aspect-ratio').addEventListener('change', e => {
+    const opt = e.target.selectedOptions[0];
+    State.aspectRatio = e.target.value;
+    State.targetW = parseInt(opt.dataset.w);
+    State.targetH = parseInt(opt.dataset.h);
+  });
+  document.getElementById('parallel-count').addEventListener('input', e => {
+    State.parallelCount = parseInt(e.target.value);
+    document.getElementById('parallel-val').textContent = e.target.value;
+  });
+  document.getElementById('temperature').addEventListener('input', e => {
+    State.temperature = parseInt(e.target.value) / 10;
+    document.getElementById('temp-val').textContent = State.temperature.toFixed(1);
+  });
+  document.getElementById('prompt').addEventListener('input', e => State.prompt = e.target.value);
+}
+
+// ===== TEMPLATES =====
+function bindTemplates() {
+  document.querySelectorAll('.tmpl-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.tmpl;
+      const ta = document.getElementById('prompt');
+      if (key === 'clear') {
+        ta.value = '';
+        State.prompt = '';
+      } else {
+        ta.value = TEMPLATES[key] || '';
+        State.prompt = ta.value;
+      }
+    });
+  });
+}
+
+// ===== GENERATE =====
+function bindGenerate() {
+  document.getElementById('btn-generate').addEventListener('click', startGeneration);
+}
+
+async function startGeneration() {
+  if (State.provider === 'gemini' && !State.apiKey) {
+    showToast('Gemini APIキーを入力してください', 'error'); return;
+  }
+  if (State.provider === 'openai' && !State.openaiApiKey) {
+    showToast('OpenAI APIキーを入力してください', 'error'); return;
+  }
+  if (!State.prompt.trim() && State.referenceImages.length === 0) {
+    showToast('プロンプトか参考画像を設定してください', 'error'); return;
+  }
+
+  const count = State.parallelCount;
+  setStatus('running', `生成中 (0/${count})`);
+  document.getElementById('btn-generate').disabled = true;
+  document.getElementById('empty-state').style.display = 'none';
+  setProgress(0);
+
+  const placeholders = [];
+  for (let i = 0; i < count; i++) {
+    placeholders.push(addSkeleton());
+  }
+
+  let done = 0;
+  const promises = Array.from({ length: count }, (_, i) =>
+    generateOne(i, placeholders[i]).then(() => {
+      done++;
+      setProgress(Math.round(done / count * 100));
+      setStatus('running', `生成中 (${done}/${count})`);
+    }).catch(() => {
+      done++;
+      setProgress(Math.round(done / count * 100));
+    })
+  );
+
+  await Promise.all(promises);
+  setStatus('done', `完了 (${count}枚)`);
+  document.getElementById('btn-generate').disabled = false;
+}
+
+async function generateOne(index, skeletonEl) {
+  const parts = buildParts(index);
+  try {
+    const result = State.provider === 'openai'
+      ? await callOpenAI(parts)
+      : await callGemini(parts);
+    replaceSkeleton(skeletonEl, result, index);
+  } catch (err) {
+    replaceSkeleton(skeletonEl, null, index, err.message);
+    showToast(`[${index + 1}] ${err.message}`, 'error');
+  }
+}
+
+// ===== PROMPT BUILDER =====
+function buildParts(index) {
+  const parts = [];
+  const variation = STYLE_VARIATIONS[index % STYLE_VARIATIONS.length];
+  const promptText = State.prompt.trim();
+
+  let assetNote = '';
+  if (State.productImages.length > 0)
+    assetNote += '\n・【商品画像】後に添付する商品画像をそのまま使用してください。形・色・パッケージを変えないでください。';
+  if (State.logoImages.length > 0)
+    assetNote += '\n・【ロゴ】後に添付するロゴを一切変更せずそのまま配置してください。';
+
+  const system = `あなたは広告クリエイティブデザイナーです。以下のルールを守って広告画像を1枚生成してください。
+
+【ルール】
+・そのまま入稿できる完成された広告バナーを出力してください。
+・「Design A」「パターン1」などのラベルや説明文・注釈は画像内に入れないでください。
+・複数案を並べず、1つの完成されたクリエイティブとして出力してください。
+・画像サイズは ${State.targetW}×${State.targetH}px の構図で作成してください。
+・テキストは読みやすいフォントで出力してください。${assetNote}
+
+【デザインスタイル】
+${variation}
+
+【広告内容】
+${promptText || '魅力的な広告クリエイティブを生成してください。'}`;
+
+  parts.push({ text: system });
+
+  if (State.referenceImages.length > 0) {
+    parts.push({ text: '以下は参考画像です。このテイストを参考にしてください。' });
+    for (const img of State.referenceImages)
+      parts.push({ inlineData: { mimeType: img.mimeType, data: img.base64 } });
+  }
+  if (State.productImages.length > 0) {
+    parts.push({ text: '以下は「商品画像」です。この商品の見た目をそのまま使用してください。' });
+    for (const img of State.productImages)
+      parts.push({ inlineData: { mimeType: img.mimeType, data: img.base64 } });
+  }
+  if (State.logoImages.length > 0) {
+    parts.push({ text: '以下は「ロゴ」です。デザイン・色・形を変更せずそのまま配置してください。' });
+    for (const img of State.logoImages)
+      parts.push({ inlineData: { mimeType: img.mimeType, data: img.base64 } });
+  }
+
+  return parts;
+}
+
+// ===== GEMINI API =====
+async function callGemini(parts) {
+  const model = State.model;
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+  const body = {
+    contents: [{ parts }],
+    generationConfig: {
+      responseModalities: ['TEXT', 'IMAGE'],
+      temperature: State.temperature,
+    },
+  };
+  if (State.aspectRatio !== '1:1') {
+    body.generationConfig.imageConfig = { aspectRatio: State.aspectRatio };
+  }
+
+  const resp = await fetchWithRetry(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': State.apiKey },
+    body: JSON.stringify(body),
+  });
+
+  const data = await resp.json();
+  const candidate = data.candidates?.[0];
+  if (!candidate) throw new Error('レスポンスが空です');
+  const imgPart = candidate.content?.parts?.find(p => p.inlineData);
+  const textPart = candidate.content?.parts?.find(p => p.text);
+  if (!imgPart) throw new Error(textPart?.text || '画像が生成されませんでした');
+  return { imageBase64: imgPart.inlineData.data, mimeType: imgPart.inlineData.mimeType || 'image/png' };
+}
+
+// ===== OPENAI API =====
+async function callOpenAI(parts) {
+  const textChunks = parts.filter(p => p.text).map(p => p.text);
+  const imageParts = parts.filter(p => p.inlineData).map(p => p.inlineData);
+  const prompt = textChunks.join('\n\n').trim();
+  const sizeMap = { '1:1':'1024x1024', '9:16':'1024x1792', '16:9':'1792x1024' };
+  const size = sizeMap[State.aspectRatio] || '1024x1024';
+
+  let resp;
+  if (imageParts.length > 0) {
+    const form = new FormData();
+    form.append('model', 'gpt-image-1');
+    form.append('prompt', prompt);
+    form.append('size', size);
+    imageParts.forEach((img, i) => {
+      const ext = (img.mimeType || 'image/png').split('/')[1] || 'png';
+      const blob = base64ToBlob(img.data, img.mimeType || 'image/png');
+      form.append('image[]', blob, `img_${i}.${ext}`);
+    });
+    resp = await fetch('https://api.openai.com/v1/images/edits', {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${State.openaiApiKey}` },
+      body: form,
+    });
+  } else {
+    resp = await fetch('https://api.openai.com/v1/images/generations', {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${State.openaiApiKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: 'gpt-image-1', prompt, size, n: 1 }),
+    });
+  }
+
+  if (!resp.ok) {
+    const e = await resp.json().catch(() => ({}));
+    throw new Error(e?.error?.message || `HTTP ${resp.status}`);
+  }
+  const data = await resp.json();
+  const item = data.data?.[0];
+  if (!item?.b64_json) throw new Error('画像が生成されませんでした');
+  return { imageBase64: item.b64_json, mimeType: 'image/png' };
+}
+
+// ===== FETCH WITH RETRY =====
+async function fetchWithRetry(url, options, maxRetry = 3) {
+  for (let attempt = 0; attempt < maxRetry; attempt++) {
+    const resp = await fetch(url, options);
+    if (resp.status === 429 || resp.status >= 500) {
+      if (attempt < maxRetry - 1) {
+        await sleep(1000 * Math.pow(2, attempt));
+        continue;
+      }
+    }
+    if (!resp.ok) {
+      const e = await resp.json().catch(() => ({}));
+      throw new Error(e?.error?.message || `HTTP ${resp.status}`);
+    }
+    return resp;
+  }
+}
+
+// ===== UI HELPERS =====
+function addSkeleton() {
+  const grid = document.getElementById('image-grid');
+  const el = document.createElement('div');
+  el.className = 'skeleton';
+  el.innerHTML = `<div class="skeleton-img"></div>
+    <div class="skeleton-footer">
+      <div class="skeleton-line" style="width:60%"></div>
+      <div class="skeleton-line" style="width:40%"></div>
+    </div>`;
+  grid.appendChild(el);
+  return el;
+}
+
+function replaceSkeleton(el, result, index, errMsg) {
+  generationCounter++;
+  const num = generationCounter;
+  if (!result) {
+    el.innerHTML = `<div style="aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:var(--surface2);color:var(--error);font-size:11px;padding:12px;text-align:center">${errMsg || 'エラー'}</div>
+      <div class="card-footer"><span class="card-num">#${num} — エラー</span></div>`;
+    return;
+  }
+  const src = `data:${result.mimeType};base64,${result.imageBase64}`;
+  el.className = 'img-card';
+  el.innerHTML = `<img src="${src}" loading="lazy">
+    <div class="card-footer">
+      <span class="card-num">#${num}</span>
+      <button class="card-btn dl" data-src="${src}" data-num="${num}">⬇ DL</button>
+    </div>`;
+  el.querySelector('.dl').addEventListener('click', function() {
+    downloadImage(this.dataset.src, `creative_${this.dataset.num}.png`);
+  });
+}
+
+function downloadImage(src, filename) {
+  const a = document.createElement('a');
+  a.href = src;
+  a.download = filename;
+  a.click();
+}
+
+function clearAll() {
+  document.getElementById('image-grid').innerHTML = '';
+  document.getElementById('empty-state').style.display = '';
+  generationCounter = 0;
+  setProgress(0);
+  setStatus('', '待機中');
+}
+
+function setStatus(type, text) {
+  const dot = document.getElementById('status-dot');
+  dot.className = 'dot' + (type ? ' ' + type : '');
+  document.getElementById('status-text').textContent = text;
+}
+
+function setProgress(pct) {
+  document.getElementById('progress-fill').style.width = pct + '%';
+}
+
+let toastTimer;
+function showToast(msg, type = '') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'show ' + type;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.className = '', 3000);
+}
+
+// ===== UTILS =====
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const MAX = 1536;
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      let { width: w, height: h } = img;
+      if (w > MAX || h > MAX) {
+        const scale = MAX / Math.max(w, h);
+        w = Math.round(w * scale);
+        h = Math.round(h * scale);
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      const mime = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+      const dataUrl = canvas.toDataURL(mime, mime === 'image/jpeg' ? 0.85 : undefined);
+      resolve({ base64: dataUrl.split(',')[1], mimeType: mime });
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      const reader = new FileReader();
+      reader.onload = () => resolve({ base64: reader.result.split(',')[1], mimeType: file.type });
+      reader.onerror = () => reject(new Error('読み込み失敗: ' + file.name));
+      reader.readAsDataURL(file);
+    };
+    img.src = url;
+  });
+}
+
+function base64ToBlob(b64, mime) {
+  const bytes = atob(b64);
+  const arr = new Uint8Array(bytes.length);
+  for (let i = 0; i < bytes.length; i++) arr[i] = bytes.charCodeAt(i);
+  return new Blob([arr], { type: mime });
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+</script>
+</body>
+</html>
